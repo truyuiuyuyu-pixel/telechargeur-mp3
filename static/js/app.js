@@ -919,7 +919,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <i class="fa-solid fa-play"></i>
                         <span>Écouter</span>
                     </button>
-                    <a href="/api/direct-download?url=${encodeURIComponent(item.url)}&artist=${encodeURIComponent(item.artist)}&title=${encodeURIComponent(item.title)}" download="${escapeHtml(item.title)}.mp3" class="btn-download-action" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;" title="Téléchargement direct MP3">
+                    <a id="btnDirectDl_${index}" href="/api/direct-download?url=${encodeURIComponent(item.url)}&artist=${encodeURIComponent(item.artist)}&title=${encodeURIComponent(item.title)}" download="${escapeHtml(item.title)}.mp3" class="btn-download-action" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;" title="Téléchargement direct MP3">
                         <i class="fa-solid fa-download"></i>
                         <span>MP3 Direct</span>
                     </a>
@@ -940,24 +940,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Action de modification avant téléchargement
         const btnEditPre = card.querySelector(`#btnEditPre_${index}`);
-        btnEditPre.addEventListener('click', () => {
-            const newArtist = prompt("Nom du Chanteur (dossier et lecteur musique) :", item.artist);
-            if (newArtist !== null && newArtist.trim()) {
-                item.artist = newArtist.trim();
-                card.querySelector(`#singerDisplay_${index}`).textContent = item.artist;
-            }
-            const newTitle = prompt("Titre de la chanson :", item.title);
-            if (newTitle !== null && newTitle.trim()) {
-                item.title = newTitle.trim();
-                card.querySelector(`#titleDisplay_${index}`).textContent = item.title;
-            }
-        });
+        if (btnEditPre) {
+            btnEditPre.addEventListener('click', () => {
+                const newArtist = prompt("Nom du Chanteur (dossier et lecteur musique) :", item.artist);
+                if (newArtist !== null && newArtist.trim()) {
+                    item.artist = newArtist.trim();
+                    const sEl = card.querySelector(`#singerDisplay_${index}`);
+                    if (sEl) sEl.textContent = item.artist;
+                }
+                const newTitle = prompt("Titre de la chanson :", item.title);
+                if (newTitle !== null && newTitle.trim()) {
+                    item.title = newTitle.trim();
+                    const tEl = card.querySelector(`#titleDisplay_${index}`);
+                    if (tEl) tEl.textContent = item.title;
+                }
+                const dlLink = card.querySelector(`#btnDirectDl_${index}`);
+                if (dlLink) {
+                    dlLink.href = `/api/direct-download?url=${encodeURIComponent(item.url)}&artist=${encodeURIComponent(item.artist)}&title=${encodeURIComponent(item.title)}`;
+                    dlLink.setAttribute('download', `${item.title}.mp3`);
+                }
+            });
+        }
 
-        // Action de téléchargement
+        // Action de téléchargement (si bouton présent)
         const btnDl = card.querySelector(`#btnDl_${index}`);
-        btnDl.addEventListener('click', () => {
-            triggerDownload(item.url, item.artist, item.title, item.thumbnail);
-        });
+        if (btnDl) {
+            btnDl.addEventListener('click', () => {
+                triggerDownload(item.url, item.artist, item.title, item.thumbnail);
+            });
+        }
 
         return card;
     }

@@ -1,6 +1,6 @@
 // Service Worker — Téléchargeur MP3 HD
-// Version du cache : mp3dl-v31-sim-fixes
-const CACHE_VERSION = 'mp3dl-v31-sim-fixes';
+// Version du cache : mp3dl-v32-search-cards-fix
+const CACHE_VERSION = 'mp3dl-v32-search-cards-fix';
 
 // ——— Installation : Activer immédiatement sans attendre ———
 self.addEventListener('install', (event) => {
