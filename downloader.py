@@ -452,13 +452,17 @@ def process_single_track(url: str, chosen_artist: str = "", chosen_title: str = 
                 attempts.append(("YouTube Audio", f"ytsearch1:{fallback_query}", ydl_opts))
                 attempts.append(("YouTube Lyrics", f"ytsearch1:{fallback_query} lyrics", ydl_opts))
                 attempts.append(("SoundCloud", f"scsearch1:{fallback_query}", ydl_opts))
+                attempts.append(("Bandcamp", f"bcsearch1:{fallback_query}", ydl_opts))
 
             alt_opts = dict(ydl_opts)
             alt_opts['extractor_args'] = {'youtube': {'player_client': ['mweb', 'web_safari']}}
             attempts.append(("Client alternatif", effective_url, alt_opts))
 
             last_err = None
+            yt_bot_blocked = False
             for label, target_src, opts_try in attempts:
+                if yt_bot_blocked and ("YouTube" in label or "Client alternatif" in label):
+                    continue
                 try:
                     if label != "Source principale" and progress_hook_cb:
                         progress_hook_cb(45, f"Nouvelle tentative ({label})...")
@@ -470,6 +474,9 @@ def process_single_track(url: str, chosen_artist: str = "", chosen_title: str = 
                         break
                 except Exception as ex_try:
                     last_err = ex_try
+                    err_low = str(ex_try).lower()
+                    if "not a bot" in err_low or "sign in to confirm" in err_low:
+                        yt_bot_blocked = True
                     print(f"Échec {label} ({target_src}) : {ex_try}")
                     info = None
 

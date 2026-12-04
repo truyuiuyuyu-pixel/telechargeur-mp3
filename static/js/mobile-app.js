@@ -370,8 +370,7 @@
                 if (btn.dataset.pane === 'streaming') {
                     // Supprimer la musique en mode streaming : arrêt immédiat de la lecture et masquage du mini-lecteur
                     try {
-                        const audio = $('mobAudioElement') || document.querySelector('audio');
-                        if (audio && !audio.paused) audio.pause();
+                        document.querySelectorAll('audio').forEach(a => { if (!a.paused) a.pause(); });
                     } catch {}
                     const pBar = $('mobGlobalAudioPlayerBar');
                     if (pBar) pBar.style.display = 'none';

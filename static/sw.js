@@ -1,6 +1,6 @@
 // Service Worker — Téléchargeur MP3 HD
-// Version du cache : mp3dl-v30-fullscreen-chars
-const CACHE_VERSION = 'mp3dl-v30-fullscreen-chars';
+// Version du cache : mp3dl-v31-sim-fixes
+const CACHE_VERSION = 'mp3dl-v31-sim-fixes';
 
 // ——— Installation : Activer immédiatement sans attendre ———
 self.addEventListener('install', (event) => {

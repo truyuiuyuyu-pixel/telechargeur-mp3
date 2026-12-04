@@ -446,8 +446,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (btn.dataset.tab === 'tab-streaming') {
                     // Supprimer la musique en mode streaming : arrêt immédiat de la lecture et masquage du mini-lecteur
                     try {
-                        const audio = document.getElementById('globalAudioElement');
-                        if (audio && !audio.paused) audio.pause();
+                        document.querySelectorAll('audio').forEach(a => { if (!a.paused) a.pause(); });
                     } catch {}
                     const globalBar = document.getElementById('globalAudioPlayerBar');
                     if (globalBar) globalBar.style.display = 'none';
