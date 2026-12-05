@@ -657,8 +657,6 @@ def api_direct_download():
             as_attachment=True,
             download_name=filename
         )
-        response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
-        response.headers['Content-Type'] = 'audio/mpeg'
         return response
     except Exception as e:
         return jsonify({"error": str(e)}), 500
@@ -716,8 +714,6 @@ def download_ready(task_id):
         as_attachment=True,
         download_name=filename
     )
-    response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
-    response.headers['Content-Type'] = mimetype
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     response.headers['Access-Control-Allow-Origin'] = '*'
@@ -740,8 +736,6 @@ def download_file(rel_path):
         as_attachment=True,
         download_name=filename
     )
-    response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
-    response.headers['Content-Type'] = 'audio/mpeg'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     response.headers['Access-Control-Allow-Origin'] = '*'

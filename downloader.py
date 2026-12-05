@@ -320,10 +320,8 @@ def _extract_yt_id(url: str):
     return m.group(1) if m else None
 
 
-def _download_via_piped(video_id: str, temp_dir: str):
+def _download_via_piped(video_id: str, temp_dir: str, fallback_query: str = ""):
     """Fallback cloud via instances Piped publiques si YouTube bloque l'IP."""
-    if not video_id:
-        return None
     instances = [
         "https://pipedapi.kavin.rocks",
         "https://pipedapi.adminforge.de",
@@ -332,7 +330,19 @@ def _download_via_piped(video_id: str, temp_dir: str):
     ]
     for base in instances:
         try:
-            r = requests.get(f"{base}/streams/{video_id}", timeout=8)
+            vid = video_id
+            if not vid and fallback_query:
+                sr = requests.get(f"{base}/search", params={"q": fallback_query, "filter": "music_songs"}, timeout=8)
+                if sr.status_code == 200:
+                    items = (sr.json() or {}).get("items") or []
+                    for it in items:
+                        u = it.get("url") or ""
+                        vid = _extract_yt_id(u) or (u.split("v=")[-1][:11] if "v=" in u else None)
+                        if vid:
+                            break
+            if not vid:
+                continue
+            r = requests.get(f"{base}/streams/{vid}", timeout=8)
             if r.status_code != 200:
                 continue
             data = r.json()
@@ -344,7 +354,7 @@ def _download_via_piped(video_id: str, temp_dir: str):
             if not stream_url:
                 continue
             ext = "m4a" if "mp4" in (best.get("mimeType") or "") else "webm"
-            out_path = os.path.join(temp_dir, f"{video_id}.{ext}")
+            out_path = os.path.join(temp_dir, f"{vid}.{ext}")
             resp = requests.get(stream_url, stream=True, timeout=25)
             if resp.status_code != 200:
                 continue
@@ -419,7 +429,7 @@ def process_single_track(url: str, chosen_artist: str = "", chosen_title: str = 
                     elif d.get('status') == 'finished':
                         progress_hook_cb(80, "Conversion en MP3 HD 320k (FFmpeg)...")
 
-            out_template = os.path.join(temp_dir, "%(title)s.%(ext)s")
+            out_template = os.path.join(temp_dir, "%(id)s.%(ext)s")
             ydl_opts = get_yt_dlp_common_opts()
             ydl_opts.update({
                 'format': 'bestaudio*/best',
@@ -482,10 +492,10 @@ def process_single_track(url: str, chosen_artist: str = "", chosen_title: str = 
 
             if not info and not os.listdir(temp_dir):
                 yt_id = _extract_yt_id(effective_url)
-                if yt_id:
+                if yt_id or fallback_query:
                     if progress_hook_cb:
                         progress_hook_cb(55, "Source miroir Piped en cours...")
-                    info = _download_via_piped(yt_id, temp_dir)
+                    info = _download_via_piped(yt_id, temp_dir, fallback_query=fallback_query)
 
             if not info and not os.listdir(temp_dir):
                 raise Exception(f"Impossible de télécharger ce morceau ({last_err})")
@@ -664,82 +674,26 @@ def download_theme_async(theme_id: str, task_id: str = None):
 
     def _theme_worker():
         completed = 0
-        cfg = load_config()
-        music_base = cfg.get("music_folder", "Musique")
-        audio_quality = cfg.get("audio_quality", "320")
-        ffmpeg_path = get_ffmpeg_path()
-
         for idx, tr in enumerate(tracks, 1):
             title = tr.get("title", "")
             artist = tr.get("artist", "")
-            query = tr.get("query", f"{artist} {title} lyrics")
+            query = tr.get("query", f"{artist} {title}")
 
             ACTIVE_DOWNLOADS[task_id]["status"] = "downloading"
             ACTIVE_DOWNLOADS[task_id]["current_track"] = f"{artist} — {title}"
             ACTIVE_DOWNLOADS[task_id]["completed_tracks"] = completed
             ACTIVE_DOWNLOADS[task_id]["message"] = f"[{idx}/{total}] Téléchargement : {artist} — {title}..."
 
-            temp_dir = tempfile.mkdtemp(prefix="theme_dl_")
             try:
-                out_template = os.path.join(temp_dir, "%(title)s.%(ext)s")
-                ydl_opts = get_yt_dlp_common_opts()
-                ydl_opts.update({
-                    'format': 'bestaudio/best',
-                    'outtmpl': out_template,
-                    'noplaylist': True,
-                })
-                if ffmpeg_path:
-                    ydl_opts['ffmpeg_location'] = ffmpeg_path
-                    ydl_opts['postprocessors'] = [{
-                        'key': 'FFmpegExtractAudio',
-                        'preferredcodec': 'mp3',
-                        'preferredquality': audio_quality,
-                    }]
-                    ydl_opts['postprocessor_args'] = {
-                        'ffmpegextractaudio': ['-b:a', f'{audio_quality}k', '-ar', '44100']
-                    }
-
-                search_query = f"ytsearch1:{query}"
-                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                    info = ydl.extract_info(search_query, download=True)
-                    entries = info.get('entries', []) if info else []
-                    vid_info = entries[0] if entries else info
-
-                # Récupérer MP3
-                downloaded_file = None
-                for f in os.listdir(temp_dir):
-                    if f.lower().endswith(".mp3"):
-                        downloaded_file = os.path.join(temp_dir, f)
-                        break
-
-                if downloaded_file:
-                    clean_art = sanitize_filename(artist)
-                    clean_tit = sanitize_filename(title)
-                    dest_dir = os.path.join(music_base, clean_art)
-                    os.makedirs(dest_dir, exist_ok=True)
-
-                    tag_mp3(
-                        file_path=downloaded_file,
-                        artist=clean_art,
-                        title=clean_tit,
-                        album=f"Thème {theme_info.get('name')}",
-                        cover_url=vid_info.get('thumbnail') if vid_info else None
-                    )
-
-                    target_path = os.path.join(dest_dir, f"{clean_tit}.mp3")
-                    counter = 1
-                    base_target = os.path.splitext(target_path)[0]
-                    while os.path.exists(target_path):
-                        target_path = f"{base_target} ({counter}).mp3"
-                        counter += 1
-
-                    shutil.move(downloaded_file, target_path)
-                    completed += 1
-
+                process_single_track(
+                    url=query,
+                    chosen_artist=artist,
+                    chosen_title=title,
+                    album=f"Thème {theme_info.get('name')}"
+                )
+                completed += 1
             except Exception as e_tr:
                 print(f"Erreur téléchargement morceau de thème {title} : {e_tr}")
-            finally:
-                shutil.rmtree(temp_dir, ignore_errors=True)
 
             pct = int((idx / total) * 100)
             ACTIVE_DOWNLOADS[task_id]["progress"] = pct
@@ -800,11 +754,6 @@ def download_singer_discography_async(artist_name: str, tracks: list, skip_dupli
             ACTIVE_DOWNLOADS[task_id]["message"] = f"Tous les titres sont prêts !"
             return
 
-        cfg = load_config()
-        music_base = cfg.get("music_folder", "Musique")
-        audio_quality = cfg.get("audio_quality", "320")
-        ffmpeg_path = get_ffmpeg_path()
-
         for idx, tr in enumerate(filtered_tracks, 1):
             title = tr.get("title", "")
             album = tr.get("album", "")
@@ -815,71 +764,19 @@ def download_singer_discography_async(artist_name: str, tracks: list, skip_dupli
             ACTIVE_DOWNLOADS[task_id]["completed_tracks"] = completed
             ACTIVE_DOWNLOADS[task_id]["message"] = f"[{idx}/{total}] Téléchargement : {title}..."
 
-            temp_dir = tempfile.mkdtemp(prefix="disco_")
             try:
-                out_template = os.path.join(temp_dir, "%(title)s.%(ext)s")
-                ydl_opts = get_yt_dlp_common_opts()
-                ydl_opts.update({
-                    'format': 'bestaudio/best',
-                    'outtmpl': out_template,
-                    'noplaylist': True,
-                })
-                if ffmpeg_path:
-                    ydl_opts['ffmpeg_location'] = ffmpeg_path
-                    ydl_opts['postprocessors'] = [{
-                        'key': 'FFmpegExtractAudio',
-                        'preferredcodec': 'mp3',
-                        'preferredquality': audio_quality,
-                    }]
-                    ydl_opts['postprocessor_args'] = {
-                        'ffmpegextractaudio': ['-b:a', f'{audio_quality}k', '-ar', '44100']
-                    }
-
-                query = f"{artist_name} {title} lyrics"
-                search_query = f"ytsearch1:{query}"
-                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                    info = ydl.extract_info(search_query, download=True)
-                    entries = info.get('entries', []) if info else []
-                    vid_info = entries[0] if entries else info
-
-                downloaded_file = None
-                for f in os.listdir(temp_dir):
-                    if f.lower().endswith(".mp3"):
-                        downloaded_file = os.path.join(temp_dir, f)
-                        break
-
-                if downloaded_file:
-                    final_artist = sanitize_filename(artist_name)
-                    final_title = sanitize_filename(title)
-                    final_album = album if album else f"{final_artist} Singles"
-
-                    tag_mp3(
-                        file_path=downloaded_file,
-                        artist=final_artist,
-                        title=final_title,
-                        album=final_album,
-                        cover_url=cover_url or (vid_info.get('thumbnail') if vid_info else None)
-                    )
-
-                    dest_dir = os.path.join(music_base, final_artist)
-                    os.makedirs(dest_dir, exist_ok=True)
-                    target_path = os.path.join(dest_dir, f"{final_title}.mp3")
-
-                    counter = 1
-                    base_target = os.path.splitext(target_path)[0]
-                    while os.path.exists(target_path):
-                        target_path = f"{base_target} ({counter}).mp3"
-                        counter += 1
-
-                    shutil.move(downloaded_file, target_path)
-                    completed += 1
-
+                query = f"{artist_name} {title}"
+                process_single_track(
+                    url=query,
+                    chosen_artist=artist_name,
+                    chosen_title=title,
+                    album=album,
+                    cover_url=cover_url
+                )
+                completed += 1
                 create_artist_files_and_playlist(artist_name, tracks)
-
             except Exception as e_batch:
                 print(f"Erreur téléchargement morceau {title} : {e_batch}")
-            finally:
-                shutil.rmtree(temp_dir, ignore_errors=True)
 
             pct = int((idx / total) * 100)
             ACTIVE_DOWNLOADS[task_id]["progress"] = pct
