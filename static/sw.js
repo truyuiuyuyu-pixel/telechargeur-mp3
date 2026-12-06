@@ -1,6 +1,6 @@
 // Service Worker — Téléchargeur MP3 HD
-// Version du cache : mp3dl-v33-themes-kpop-ai-mp3fix
-const CACHE_VERSION = 'mp3dl-v33-themes-kpop-ai-mp3fix';
+// Version du cache : mp3dl-v34-aura-phonk-viral
+const CACHE_VERSION = 'mp3dl-v34-aura-phonk-viral';
 
 // ——— Installation : Activer immédiatement sans attendre ———
 self.addEventListener('install', (event) => {
