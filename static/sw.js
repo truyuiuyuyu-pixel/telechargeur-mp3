@@ -1,6 +1,6 @@
 // Service Worker — Téléchargeur MP3 HD
-// Version du cache : mp3dl-v34-aura-phonk-viral
-const CACHE_VERSION = 'mp3dl-v34-aura-phonk-viral';
+// Version du cache : mp3dl-v35-full-audio-listen
+const CACHE_VERSION = 'mp3dl-v35-full-audio-listen';
 
 // ——— Installation : Activer immédiatement sans attendre ———
 self.addEventListener('install', (event) => {
@@ -25,6 +25,8 @@ self.addEventListener('fetch', (event) => {
     if (url.pathname.startsWith('/api/download') ||
         url.pathname.startsWith('/api/direct-download') ||
         url.pathname.startsWith('/api/preview-track') ||
+        url.pathname.startsWith('/api/play-full-track') ||
+        url.pathname.startsWith('/api/audio-stream-proxy') ||
         url.pathname.startsWith('/api/stream') ||
         url.pathname.startsWith('/api/theme') ||
         url.pathname.startsWith('/api/search') ||

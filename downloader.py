@@ -676,6 +676,106 @@ def download_single_track_sync(url: str, chosen_artist: str = "", chosen_title: 
     )
     return target_path, target_filename
 
+
+_FULL_STREAM_CACHE = {}
+
+
+def resolve_full_audio_stream(url: str = "", artist: str = "", title: str = "", query: str = ""):
+    """
+    Résout l'URL du flux audio COMPLET (toute la chanson) via yt-dlp sans tout télécharger sur disque,
+    avec secours YouTube -> SoundCloud pour écouter l'intégralité du morceau avant téléchargement.
+    """
+    search_term = (query or f"{artist} {title}").strip()
+    cache_key = f"{url}|{search_term}".lower()
+    now = time.time()
+    cached = _FULL_STREAM_CACHE.get(cache_key)
+    if cached and (now - cached.get("ts", 0) < 1800):
+        return cached["data"]
+
+    opts = get_yt_dlp_common_opts()
+    opts.update({
+        'format': 'bestaudio[ext=m4a][protocol!*=m3u8]/bestaudio[protocol!*=m3u8]/best[protocol!*=m3u8]/bestaudio/best',
+        'noplaylist': True,
+    })
+
+    targets = []
+    if url and url.startswith(("http://", "https://")) and not any(b in url for b in ('/channel/', '/user/', '/@', '/playlist?')):
+        targets.append(("direct", url))
+    if search_term:
+        targets.append(("yt", f"ytsearch4:{search_term}"))
+        targets.append(("sc", f"scsearch4:{search_term}"))
+
+    for kind, src in targets:
+        try:
+            if kind == "direct":
+                with yt_dlp.YoutubeDL(opts) as ydl:
+                    info = ydl.extract_info(src, download=False)
+                entries = [info] if info else []
+            else:
+                flat_opts = get_yt_dlp_common_opts()
+                flat_opts['extract_flat'] = True
+                flat_opts['noplaylist'] = True
+                with yt_dlp.YoutubeDL(flat_opts) as ydl_f:
+                    res = ydl_f.extract_info(src, download=False)
+                raw_entries = ((res or {}).get('entries') or [])[:4]
+                entries = []
+                for e in raw_entries:
+                    if not e:
+                        continue
+                    eu = e.get('url') or e.get('webpage_url')
+                    eid = e.get('id')
+                    if not eu and eid and kind == "yt":
+                        eu = f"https://www.youtube.com/watch?v={eid}"
+                    if not eu or any(b in eu for b in ('/channel/', '/user/', '/@', '/playlist?')):
+                        continue
+                    dur = e.get('duration') or 0
+                    if kind == "sc" and 0 < dur <= 35:
+                        continue
+                    if dur > 600:
+                        continue
+                    try:
+                        with yt_dlp.YoutubeDL(opts) as ydl_d:
+                            ext_info = ydl_d.extract_info(eu, download=False)
+                        if ext_info:
+                            entries.append(ext_info)
+                            break
+                    except Exception:
+                        continue
+
+            for info in entries:
+                if not info:
+                    continue
+                stream_url = info.get('url')
+                if not stream_url and info.get('requested_formats'):
+                    # Prendre le flux audio uniquement si possible
+                    for rf in info['requested_formats']:
+                        if rf.get('acodec') != 'none' and rf.get('url'):
+                            stream_url = rf['url']
+                            break
+                if not stream_url:
+                    continue
+                ext = (info.get('ext') or 'm4a').lower()
+                mime = 'audio/mp4' if ext in ('m4a', 'mp4') else ('audio/webm' if ext == 'webm' else ('audio/mpeg' if ext == 'mp3' else 'audio/ogg'))
+                thumbs = info.get('thumbnails') or []
+                cover = info.get('thumbnail') or (thumbs[-1].get('url') if thumbs else '')
+                out = {
+                    "stream_url": stream_url,
+                    "http_headers": info.get('http_headers') or {},
+                    "mime": mime,
+                    "title": title or info.get('track') or info.get('title') or 'Titre',
+                    "artist": artist or info.get('artist') or info.get('uploader') or 'Artiste',
+                    "cover": cover,
+                    "duration": int(info.get('duration') or 0),
+                    "is_full": True,
+                    "source": "Morceau complet"
+                }
+                _FULL_STREAM_CACHE[cache_key] = {"ts": now, "data": out}
+                return out
+        except Exception as e:
+            print(f"resolve_full_audio_stream ({kind}) : {e}")
+            continue
+    return None
+
 def download_track_async(url: str, chosen_artist: str, chosen_title: str, album: str = None, cover_url: str = None, task_id: str = None):
     """
     Télécharge et convertit en MP3 HD 320k en tâche de fond.

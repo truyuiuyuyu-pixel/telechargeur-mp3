@@ -21,7 +21,8 @@ import requests
 import urllib.request
 import urllib.parse
 import re
-from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, abort, redirect, url_for, make_response, Response
+import secrets
+from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, abort, redirect, url_for, make_response, Response, stream_with_context
 
 from config import load_config, save_config, DEFAULT_CONFIG
 from music_tagger import sanitize_filename
@@ -515,23 +516,54 @@ def api_theme_search(theme_id):
         "results": results
     })
 
+_FULL_STREAM_TOKENS = {}
+
+
 @app.route('/api/preview-track')
+@app.route('/api/play-full-track')
 def api_preview_track():
     """
-    Renvoie une URL d'extrait audio de 30 secondes pour écouter un bout de la musique
-    avant de la télécharger. Utilise Deezer puis iTunes en cascade ultra-rapide.
+    Permet d'écouter L'INTÉGRALITÉ du morceau (ou extrait 30s en dernier secours)
+    avant de le télécharger.
     """
     artist = request.args.get('artist', '').strip()
     title = request.args.get('title', '').strip()
     q = request.args.get('q', '').strip()
+    url = request.args.get('url', '').strip()
 
     search_term = f"{artist} {title}".strip() or q
-    if not search_term:
+    if not search_term and not url:
         return jsonify({"error": "Terme de recherche manquant"}), 400
+
+    # 1. Résolution du morceau COMPLET via yt-dlp + proxy Range
+    try:
+        full_info = downloader.resolve_full_audio_stream(url=url, artist=artist, title=title, query=q)
+        if full_info and full_info.get("stream_url"):
+            now = time.time()
+            for old_k in [k for k, v in _FULL_STREAM_TOKENS.items() if now - v.get("ts", 0) > 3600]:
+                _FULL_STREAM_TOKENS.pop(old_k, None)
+            sid = secrets.token_urlsafe(12)
+            _FULL_STREAM_TOKENS[sid] = {
+                "stream_url": full_info["stream_url"],
+                "http_headers": full_info.get("http_headers") or {},
+                "mime": full_info.get("mime") or "audio/mp4",
+                "ts": now
+            }
+            return jsonify({
+                "preview_url": f"/api/audio-stream-proxy/{sid}",
+                "title": full_info.get("title") or title,
+                "artist": full_info.get("artist") or artist,
+                "cover": full_info.get("cover"),
+                "duration": full_info.get("duration") or 0,
+                "is_full": True,
+                "source": "Morceau complet"
+            })
+    except Exception as e_full:
+        print(f"Full audio fallback ({search_term}): {e_full}")
 
     headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
 
-    # 1. Tentative Deezer (MP3 officiel 30s haute fidélité)
+    # 2. Secours Deezer (MP3 30s)
     try:
         r = requests.get('https://api.deezer.com/search', params={'q': search_term, 'limit': 1}, headers=headers, timeout=4).json()
         if r.get('data') and len(r['data']) > 0:
@@ -544,12 +576,13 @@ def api_preview_track():
                     "artist": (track_data.get('artist') or {}).get('name') or artist,
                     "cover": (track_data.get('album') or {}).get('cover_medium'),
                     "duration": 30,
-                    "source": "Deezer HD"
+                    "is_full": False,
+                    "source": "Extrait 30s (Deezer)"
                 })
-    except Exception as e:
+    except Exception:
         pass
 
-    # 2. Tentative iTunes / Apple Music (AAC/M4A officiel 30s)
+    # 3. Secours iTunes (AAC 30s)
     try:
         r = requests.get('https://itunes.apple.com/search', params={'term': search_term, 'limit': 1, 'media': 'music'}, headers=headers, timeout=4).json()
         if r.get('results') and len(r['results']) > 0:
@@ -562,12 +595,51 @@ def api_preview_track():
                     "artist": item.get('artistName') or artist,
                     "cover": item.get('artworkUrl100'),
                     "duration": 30,
-                    "source": "Apple Music"
+                    "is_full": False,
+                    "source": "Extrait 30s (Apple Music)"
                 })
-    except Exception as e:
+    except Exception:
         pass
 
-    return jsonify({"error": "Aucun extrait disponible pour ce morceau"}), 404
+    return jsonify({"error": "Flux audio indisponible pour ce morceau"}), 404
+
+
+@app.route('/api/audio-stream-proxy/<sid>')
+def api_audio_stream_proxy(sid):
+    """Proxy audio avec gestion HTTP Range pour écouter et avancer dans tout le morceau."""
+    tok = _FULL_STREAM_TOKENS.get(sid)
+    if not tok:
+        return abort(404)
+
+    req_headers = dict(tok.get("http_headers") or {})
+    if 'User-Agent' not in req_headers:
+        req_headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+    if 'Range' in request.headers:
+        req_headers['Range'] = request.headers['Range']
+
+    try:
+        upstream = requests.get(tok["stream_url"], headers=req_headers, stream=True, timeout=20)
+        resp_headers = {
+            'Accept-Ranges': 'bytes',
+            'Cache-Control': 'no-cache',
+        }
+        for h in ('Content-Type', 'Content-Length', 'Content-Range'):
+            if h in upstream.headers:
+                resp_headers[h] = upstream.headers[h]
+        if 'Content-Type' not in resp_headers:
+            resp_headers['Content-Type'] = tok.get("mime") or "audio/mp4"
+
+        def generate():
+            try:
+                for chunk in upstream.iter_content(chunk_size=65536):
+                    if chunk:
+                        yield chunk
+            finally:
+                upstream.close()
+
+        return Response(stream_with_context(generate()), status=upstream.status_code, headers=resp_headers)
+    except Exception as e:
+        return abort(502, str(e))
 
 @app.route('/api/theme/<theme_id>/download-all', methods=['POST'])
 def api_theme_download_all(theme_id):

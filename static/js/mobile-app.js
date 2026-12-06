@@ -225,17 +225,54 @@
     }
 
     // =========================================================
-    // LECTEUR AUDIO D'EXTRAIT (30s)
+    // LECTEUR AUDIO COMPLET
     // =========================================================
     let mobCurrentPreviewAudio = null;
     let mobActivePreviewBtn = null;
+    let mobKnownDuration = 0;
+
+    function fmtMobTime(sec) {
+        if (!sec || !isFinite(sec)) return '0:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
 
     function initMobGlobalAudioPlayer() {
         mobCurrentPreviewAudio = $('mobGlobalPreviewAudio');
         const bar = $('mobGlobalAudioPlayerBar');
         const btnPlayPause = $('btnMobPlayerPlayPause');
         const btnClose = $('btnMobPlayerClose');
+        const seek = $('mobPlayerSeek');
+        const timeEl = $('mobPlayerTime');
         if (!bar || !mobCurrentPreviewAudio) return;
+
+        const updateTimer = () => {
+            const dur = (mobCurrentPreviewAudio.duration && isFinite(mobCurrentPreviewAudio.duration))
+                ? mobCurrentPreviewAudio.duration
+                : mobKnownDuration;
+            const cur = mobCurrentPreviewAudio.currentTime || 0;
+            if (seek && dur > 0) {
+                seek.value = Math.min(100, Math.round((cur / dur) * 100));
+            }
+            if (timeEl) {
+                timeEl.textContent = `${fmtMobTime(cur)} / ${fmtMobTime(dur)}`;
+            }
+        };
+
+        mobCurrentPreviewAudio.ontimeupdate = updateTimer;
+        mobCurrentPreviewAudio.onloadedmetadata = updateTimer;
+
+        if (seek) {
+            seek.oninput = () => {
+                const dur = (mobCurrentPreviewAudio.duration && isFinite(mobCurrentPreviewAudio.duration))
+                    ? mobCurrentPreviewAudio.duration
+                    : mobKnownDuration;
+                if (dur > 0) {
+                    mobCurrentPreviewAudio.currentTime = (parseFloat(seek.value) / 100) * dur;
+                }
+            };
+        }
 
         if (btnPlayPause) {
             btnPlayPause.onclick = () => {
@@ -255,7 +292,7 @@
                 mobCurrentPreviewAudio.currentTime = 0;
                 bar.style.display = 'none';
                 if (mobActivePreviewBtn) {
-                    mobActivePreviewBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+                    mobActivePreviewBtn.innerHTML = '<i class="fa-solid fa-play"></i> <span>Écouter</span>';
                     mobActivePreviewBtn = null;
                 }
             };
@@ -264,55 +301,61 @@
         mobCurrentPreviewAudio.onended = () => {
             if (btnPlayPause) btnPlayPause.innerHTML = '<i class="fa-solid fa-play"></i>';
             if (mobActivePreviewBtn) {
-                mobActivePreviewBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+                mobActivePreviewBtn.innerHTML = '<i class="fa-solid fa-play"></i> <span>Écouter</span>';
                 mobActivePreviewBtn = null;
             }
         };
     }
 
-    async function playMobAudioPreview(artist, title, query, btn) {
+    async function playMobAudioPreview(artist, title, query, btn, url = '') {
         mobCurrentPreviewAudio = $('mobGlobalPreviewAudio');
         const bar = $('mobGlobalAudioPlayerBar');
         const titleEl = $('mobGlobalPreviewTitle') || $('mobPlayerTitle');
         const artistEl = $('mobGlobalPreviewArtist') || $('mobPlayerArtist');
         const coverEl = $('mobGlobalPreviewCover') || $('mobPlayerCover');
         const btnPlayPause = $('btnMobPlayerPlayPause');
+        const seek = $('mobPlayerSeek');
+        const timeEl = $('mobPlayerTime');
         if (!bar || !mobCurrentPreviewAudio) return;
 
         if (mobActivePreviewBtn === btn && !mobCurrentPreviewAudio.paused) {
             mobCurrentPreviewAudio.pause();
-            if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i>';
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>Écouter</span>';
             if (btnPlayPause) btnPlayPause.innerHTML = '<i class="fa-solid fa-play"></i>';
             return;
         }
 
         if (mobActivePreviewBtn && mobActivePreviewBtn !== btn) {
-            mobActivePreviewBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+            mobActivePreviewBtn.innerHTML = '<i class="fa-solid fa-play"></i> <span>Écouter</span>';
         }
 
         mobActivePreviewBtn = btn;
         if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
         try {
-            const res = await fetch(`/api/preview-track?artist=${encodeURIComponent(artist || '')}&title=${encodeURIComponent(title || '')}&q=${encodeURIComponent(query || '')}`);
-            if (!res.ok) throw new Error("Extrait non disponible");
+            const res = await fetch(`/api/play-full-track?artist=${encodeURIComponent(artist || '')}&title=${encodeURIComponent(title || '')}&q=${encodeURIComponent(query || '')}&url=${encodeURIComponent(url || '')}`);
+            if (!res.ok) throw new Error("Flux audio non disponible");
             const data = await res.json();
+
+            mobKnownDuration = data.duration || 0;
+            if (seek) seek.value = 0;
+            if (timeEl) timeEl.textContent = `0:00 / ${fmtMobTime(mobKnownDuration)}`;
 
             mobCurrentPreviewAudio.src = data.preview_url;
             await mobCurrentPreviewAudio.play();
 
             if (titleEl) titleEl.textContent = data.title || title;
-            if (artistEl) artistEl.innerHTML = `<i class="fa-solid fa-headphones" style="color:#3b82f6;"></i> ${esc(data.artist || artist)} (${data.source || '30s'})`;
+            if (artistEl) artistEl.innerHTML = `<i class="fa-solid fa-headphones" style="color:#3b82f6;"></i> ${esc(data.artist || artist)} • ${esc(data.source || 'Complet')}`;
             if (coverEl) coverEl.src = data.cover || '/static/icons/icon-192.png';
             bar.style.display = 'flex';
 
-            if (btn) btn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-pause"></i> <span>Pause</span>';
             if (btnPlayPause) btnPlayPause.innerHTML = '<i class="fa-solid fa-pause"></i>';
-            showToast(`🎵 Extrait en cours : ${title}`);
+            showToast(data.is_full ? `🎵 Lecture complète : ${title}` : `🎵 Extrait en cours : ${title}`);
         } catch (e) {
-            if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i>';
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>Écouter</span>';
             mobActivePreviewBtn = null;
-            showToast("Extrait audio non disponible pour ce titre", true);
+            showToast("Flux audio non disponible pour ce titre", true);
         }
     }
 
@@ -719,7 +762,7 @@
 
                             const btnPrev = card.querySelector('.btn-theme-online-prev');
                             if (btnPrev) {
-                                btnPrev.onclick = () => playMobAudioPreview(r.artist, r.title, r.title, btnPrev);
+                                btnPrev.onclick = () => playMobAudioPreview(r.artist, r.title, r.title, btnPrev, r.url);
                             }
 
                             const btnDl = card.querySelector('.btn-theme-online-dl');
@@ -770,7 +813,7 @@
                                 `;
                                 const btnPrev = trCard.querySelector('.btn-preview-extra-item');
                                 if (btnPrev) {
-                                    btnPrev.onclick = () => playMobAudioPreview(r.artist, r.title, r.title, btnPrev);
+                                    btnPrev.onclick = () => playMobAudioPreview(r.artist, r.title, r.title, btnPrev, r.url);
                                 }
                                 const btnDl = trCard.querySelector('.btn-extra-item-dl');
                                 if (btnDl) {
@@ -1054,7 +1097,7 @@
 
         const btnPrev = card.querySelector('.btn-mob-card-preview');
         if (btnPrev) {
-            btnPrev.onclick = () => playMobAudioPreview(item.artist, item.title, item.title, btnPrev);
+            btnPrev.onclick = () => playMobAudioPreview(item.artist, item.title, item.title, btnPrev, item.url);
         }
 
         const btnDl = card.querySelector('.btn-mob-card-dl');

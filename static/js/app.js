@@ -153,16 +153,53 @@ document.addEventListener('DOMContentLoaded', () => {
         setupDeskAccountSystem();
     }
 
-    // --- Lecteur d'extrait audio 30s ---
+    // --- Lecteur Audio Complet ---
     let currentPreviewAudio = null;
     let activePreviewBtn = null;
+    let previewKnownDuration = 0;
+
+    function fmtAudioTime(sec) {
+        if (!sec || !isFinite(sec)) return '0:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
 
     function initGlobalAudioPlayer() {
         currentPreviewAudio = document.getElementById('globalPreviewAudio');
         const bar = document.getElementById('globalAudioPlayerBar');
         const btnPlayPause = document.getElementById('btnPlayerPlayPause');
         const btnClose = document.getElementById('btnPlayerClose');
+        const seek = document.getElementById('playerSeek');
+        const timeEl = document.getElementById('playerTime');
         if (!bar || !currentPreviewAudio) return;
+
+        const updateTimer = () => {
+            const dur = (currentPreviewAudio.duration && isFinite(currentPreviewAudio.duration))
+                ? currentPreviewAudio.duration
+                : previewKnownDuration;
+            const cur = currentPreviewAudio.currentTime || 0;
+            if (seek && dur > 0) {
+                seek.value = Math.min(100, Math.round((cur / dur) * 100));
+            }
+            if (timeEl) {
+                timeEl.textContent = `${fmtAudioTime(cur)} / ${fmtAudioTime(dur)}`;
+            }
+        };
+
+        currentPreviewAudio.ontimeupdate = updateTimer;
+        currentPreviewAudio.onloadedmetadata = updateTimer;
+
+        if (seek) {
+            seek.oninput = () => {
+                const dur = (currentPreviewAudio.duration && isFinite(currentPreviewAudio.duration))
+                    ? currentPreviewAudio.duration
+                    : previewKnownDuration;
+                if (dur > 0) {
+                    currentPreviewAudio.currentTime = (parseFloat(seek.value) / 100) * dur;
+                }
+            };
+        }
 
         if (btnPlayPause) {
             btnPlayPause.onclick = () => {
@@ -197,12 +234,14 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    async function playAudioPreview(artist, title, query, btn) {
+    async function playAudioPreview(artist, title, query, btn, url = '') {
         const bar = document.getElementById('globalAudioPlayerBar');
         const titleEl = document.getElementById('playerTitle');
         const artistEl = document.getElementById('playerArtist');
         const coverEl = document.getElementById('playerCover');
         const btnPlayPause = document.getElementById('btnPlayerPlayPause');
+        const seek = document.getElementById('playerSeek');
+        const timeEl = document.getElementById('playerTime');
         if (!bar || !currentPreviewAudio) return;
 
         if (activePreviewBtn === btn && !currentPreviewAudio.paused) {
@@ -220,25 +259,29 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Chargement...</span>';
 
         try {
-            const res = await fetch(`/api/preview-track?artist=${encodeURIComponent(artist || '')}&title=${encodeURIComponent(title || '')}&q=${encodeURIComponent(query || '')}`);
-            if (!res.ok) throw new Error("Extrait non disponible");
+            const res = await fetch(`/api/play-full-track?artist=${encodeURIComponent(artist || '')}&title=${encodeURIComponent(title || '')}&q=${encodeURIComponent(query || '')}&url=${encodeURIComponent(url || '')}`);
+            if (!res.ok) throw new Error("Flux audio non disponible");
             const data = await res.json();
+
+            previewKnownDuration = data.duration || 0;
+            if (seek) seek.value = 0;
+            if (timeEl) timeEl.textContent = `0:00 / ${fmtAudioTime(previewKnownDuration)}`;
 
             currentPreviewAudio.src = data.preview_url;
             await currentPreviewAudio.play();
 
             if (titleEl) titleEl.textContent = data.title || title;
-            if (artistEl) artistEl.innerHTML = `<i class="fa-solid fa-headphones" style="color:#3b82f6;"></i> ${escapeHtml(data.artist || artist)} (${data.source || 'Extrait 30s'})`;
+            if (artistEl) artistEl.innerHTML = `<i class="fa-solid fa-headphones" style="color:#3b82f6;"></i> ${escapeHtml(data.artist || artist)} • ${escapeHtml(data.source || 'Morceau complet')}`;
             if (coverEl) coverEl.src = data.cover || '/static/icons/icon-192.png';
             bar.style.display = 'flex';
 
             if (btn) btn.innerHTML = '<i class="fa-solid fa-pause"></i> <span>Pause</span>';
             if (btnPlayPause) btnPlayPause.innerHTML = '<i class="fa-solid fa-pause"></i>';
-            showToast(`🎵 Extrait en cours : ${title}`);
+            showToast(data.is_full ? `🎵 Lecture complète : ${title}` : `🎵 Extrait en cours : ${title}`);
         } catch (e) {
             if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>Écouter</span>';
             activePreviewBtn = null;
-            showToast("Extrait audio non disponible pour ce titre", true);
+            showToast("Flux audio non disponible pour ce titre", true);
         }
     }
 
@@ -938,7 +981,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const btnPrev = card.querySelector(`#btnPrev_${index}`);
         if (btnPrev) {
             btnPrev.addEventListener('click', () => {
-                playAudioPreview(item.artist, item.title, item.title, btnPrev);
+                playAudioPreview(item.artist, item.title, item.title, btnPrev, item.url);
             });
         }
 
