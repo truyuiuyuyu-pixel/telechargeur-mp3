@@ -707,7 +707,8 @@ def download_ready(task_id):
 
     filename = os.path.basename(filepath)
     is_video = filename.lower().endswith(('.mp4', '.mkv', '.webm', '.avi', '.mov'))
-    mimetype = 'video/mp4' if is_video else 'audio/mpeg'
+    is_zip = filename.lower().endswith('.zip')
+    mimetype = 'application/zip' if is_zip else ('video/mp4' if is_video else 'audio/mpeg')
     response = send_file(
         filepath,
         mimetype=mimetype,

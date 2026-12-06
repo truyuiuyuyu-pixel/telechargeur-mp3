@@ -261,10 +261,10 @@ def search_tracks(query: str, limit: int = 12, source: str = "all"):
         except Exception as e:
             print(f"Erreur recherche YouTube : {e}")
 
-    # Recherche SoundCloud (si source "all" ou "soundcloud")
-    if source in ("all", "soundcloud"):
+    # Recherche SoundCloud (si source "soundcloud" ou si YouTube a donné peu de résultats)
+    if source == "soundcloud" or (source == "all" and len(results) < 5):
         try:
-            sc_limit = limit if source == "soundcloud" else max(3, limit // 2)
+            sc_limit = limit if source == "soundcloud" else max(4, limit // 2)
             sc_opts = get_yt_dlp_common_opts()
             sc_opts['extract_flat'] = True
             sc_opts['noplaylist'] = True
@@ -320,40 +320,58 @@ def _extract_yt_id(url: str):
     return m.group(1) if m else None
 
 
+_INVIDIOUS_CACHE = {"ts": 0, "urls": []}
+
+
+def _get_live_invidious_instances():
+    now = time.time()
+    if now - _INVIDIOUS_CACHE["ts"] < 1800 and _INVIDIOUS_CACHE["urls"]:
+        return _INVIDIOUS_CACHE["urls"]
+    found = []
+    try:
+        r = requests.get("https://api.invidious.io/instances.json", timeout=5)
+        if r.status_code == 200:
+            for item in (r.json() or []):
+                if not isinstance(item, list) or len(item) < 2:
+                    continue
+                meta = item[1] or {}
+                if meta.get("type") == "https" and meta.get("api") and meta.get("uri"):
+                    found.append(meta["uri"].rstrip("/"))
+    except Exception:
+        pass
+    if found:
+        _INVIDIOUS_CACHE["ts"] = now
+        _INVIDIOUS_CACHE["urls"] = found[:6]
+    return found[:6]
+
+
 def _download_via_piped(video_id: str, temp_dir: str, fallback_query: str = ""):
-    """Fallback cloud via instances Piped publiques si YouTube bloque l'IP."""
-    instances = [
-        "https://pipedapi.kavin.rocks",
-        "https://pipedapi.adminforge.de",
-        "https://api.piped.private.coffee",
-        "https://pipedapi.leptons.xyz",
-    ]
+    """Fallback cloud via instances Invidious publiques actives si YouTube bloque l'IP."""
+    instances = _get_live_invidious_instances()
     for base in instances:
         try:
             vid = video_id
             if not vid and fallback_query:
-                sr = requests.get(f"{base}/search", params={"q": fallback_query, "filter": "music_songs"}, timeout=8)
+                sr = requests.get(f"{base}/api/v1/search", params={"q": fallback_query, "type": "video"}, timeout=6)
                 if sr.status_code == 200:
-                    items = (sr.json() or {}).get("items") or []
-                    for it in items:
-                        u = it.get("url") or ""
-                        vid = _extract_yt_id(u) or (u.split("v=")[-1][:11] if "v=" in u else None)
-                        if vid:
+                    for it in (sr.json() or []):
+                        if it.get("videoId"):
+                            vid = it["videoId"]
                             break
             if not vid:
                 continue
-            r = requests.get(f"{base}/streams/{vid}", timeout=8)
+            r = requests.get(f"{base}/api/v1/videos/{vid}", timeout=8)
             if r.status_code != 200:
                 continue
-            data = r.json()
-            streams = data.get("audioStreams") or []
-            if not streams:
+            data = r.json() or {}
+            afmts = [f for f in (data.get("adaptiveFormats") or []) if str(f.get("type", "")).startswith("audio/")]
+            if not afmts:
                 continue
-            best = max(streams, key=lambda s: s.get("bitrate", 0))
+            best = max(afmts, key=lambda s: int(s.get("bitrate") or 0))
             stream_url = best.get("url")
             if not stream_url:
                 continue
-            ext = "m4a" if "mp4" in (best.get("mimeType") or "") else "webm"
+            ext = "m4a" if "mp4" in str(best.get("type", "")) else "webm"
             out_path = os.path.join(temp_dir, f"{vid}.{ext}")
             resp = requests.get(stream_url, stream=True, timeout=25)
             if resp.status_code != 200:
@@ -363,10 +381,56 @@ def _download_via_piped(video_id: str, temp_dir: str, fallback_query: str = ""):
                     if chunk:
                         f.write(chunk)
             if os.path.exists(out_path) and os.path.getsize(out_path) > 10000:
-                return {"title": data.get("title", ""), "artist": data.get("uploader", ""), "thumbnail": data.get("thumbnailUrl", "")}
+                thumbs = data.get("videoThumbnails") or []
+                thumb = thumbs[0].get("url", "") if thumbs else ""
+                return {"title": data.get("title", ""), "artist": data.get("author", ""), "thumbnail": thumb}
         except Exception:
             continue
     return None
+
+
+def _try_ytdlp_candidates(search_expr: str, opts_try: dict, skip_urls: set, max_tries: int = 4):
+    """Extrait plusieurs candidats et essaie chacun jusqu'à réussir (évite les vidéos bloquées/DRM)."""
+    flat_opts = get_yt_dlp_common_opts()
+    flat_opts['extract_flat'] = True
+    flat_opts['noplaylist'] = True
+    candidates = []
+    try:
+        with yt_dlp.YoutubeDL(flat_opts) as ydl_f:
+            res = ydl_f.extract_info(search_expr, download=False)
+            for entry in ((res or {}).get('entries') or []):
+                if not entry:
+                    continue
+                u = entry.get('url') or entry.get('webpage_url')
+                eid = entry.get('id')
+                if not u and eid and search_expr.startswith('ytsearch'):
+                    u = f"https://www.youtube.com/watch?v={eid}"
+                if not u or u in skip_urls:
+                    continue
+                if any(bad in u for bad in ('/channel/', '/user/', '/@', '/playlist?')):
+                    continue
+                dur = entry.get('duration') or 0
+                if 0 < dur <= 35 and search_expr.startswith('scsearch'):
+                    continue
+                candidates.append(u)
+    except Exception as ex_f:
+        print(f"Échec extraction candidats {search_expr} : {ex_f}")
+        return None, None
+
+    last_err = None
+    for cand_url in candidates[:max_tries]:
+        skip_urls.add(cand_url)
+        try:
+            with yt_dlp.YoutubeDL(opts_try) as ydl_d:
+                info = ydl_d.extract_info(cand_url, download=True)
+            if info:
+                if 'entries' in info and info['entries']:
+                    info = info['entries'][0]
+                return info, None
+        except Exception as ex_c:
+            last_err = ex_c
+            print(f"Échec candidat ({cand_url}) : {ex_c}")
+    return None, last_err
 
 
 def process_single_track(url: str, chosen_artist: str = "", chosen_title: str = "", album: str = None, cover_url: str = None, progress_hook_cb = None):
@@ -449,52 +513,73 @@ def process_single_track(url: str, chosen_artist: str = "", chosen_title: str = 
                     'ffmpegextractaudio': ['-b:a', f'{audio_quality}k', '-ar', '44100']
                 }
 
-            # Tentative principale + fallbacks multi-sources (clients YT alternatifs, YT audio, SoundCloud)
+            # Tentative principale + fallbacks multi-candidats (YouTube 5x, SoundCloud 6x, Bandcamp 3x, Invidious)
             info = None
             fallback_query = f"{chosen_artist} {chosen_title}".strip()
+            fallback_query = re.sub(r'\([^)]*free\s*dl[^)]*\)|\[[^\]]*\]', '', fallback_query, flags=re.IGNORECASE).strip()
             if not fallback_query or fallback_query in ("Artiste Inconnu", "Sans Titre", "Artiste Inconnu Sans Titre"):
                 fallback_query = url if not (url.startswith("http://") or url.startswith("https://")) else ""
 
-            attempts = [
-                ("Source principale", effective_url, ydl_opts),
-            ]
-            if fallback_query:
-                attempts.append(("YouTube Audio", f"ytsearch1:{fallback_query}", ydl_opts))
-                attempts.append(("YouTube Lyrics", f"ytsearch1:{fallback_query} lyrics", ydl_opts))
-                attempts.append(("SoundCloud", f"scsearch1:{fallback_query}", ydl_opts))
-                attempts.append(("Bandcamp", f"bcsearch1:{fallback_query}", ydl_opts))
+            skip_urls = set()
+            last_err = None
+            yt_bot_blocked = False
+
+            # 1. Source principale directe
+            try:
+                skip_urls.add(effective_url)
+                with yt_dlp.YoutubeDL(ydl_opts) as ydl_main:
+                    info = ydl_main.extract_info(effective_url, download=True)
+                if info and 'entries' in info and info['entries']:
+                    info = info['entries'][0]
+            except Exception as ex_main:
+                last_err = ex_main
+                err_low = str(ex_main).lower()
+                if "not a bot" in err_low or "sign in to confirm" in err_low:
+                    yt_bot_blocked = True
+                print(f"Échec Source principale ({effective_url}) : {ex_main}")
+                info = None
 
             alt_opts = dict(ydl_opts)
             alt_opts['extractor_args'] = {'youtube': {'player_client': ['mweb', 'web_safari']}}
-            attempts.append(("Client alternatif", effective_url, alt_opts))
 
-            last_err = None
-            yt_bot_blocked = False
-            for label, target_src, opts_try in attempts:
-                if yt_bot_blocked and ("YouTube" in label or "Client alternatif" in label):
-                    continue
-                try:
-                    if label != "Source principale" and progress_hook_cb:
+            # 2. Multi-candidats YouTube, SoundCloud, Bandcamp
+            if not info and fallback_query:
+                multi_stages = []
+                if not yt_bot_blocked:
+                    multi_stages.append(("YouTube Audio", f"ytsearch5:{fallback_query}", ydl_opts, 4))
+                    multi_stages.append(("YouTube Lyrics", f"ytsearch4:{fallback_query} lyrics", ydl_opts, 3))
+                multi_stages.append(("SoundCloud", f"scsearch6:{fallback_query}", ydl_opts, 5))
+                multi_stages.append(("Bandcamp", f"bcsearch3:{fallback_query}", ydl_opts, 3))
+
+                for label, search_expr, opts_try, max_c in multi_stages:
+                    if progress_hook_cb:
                         progress_hook_cb(45, f"Nouvelle tentative ({label})...")
-                    with yt_dlp.YoutubeDL(opts_try) as ydl_try:
-                        info = ydl_try.extract_info(target_src, download=True)
+                    info, cand_err = _try_ytdlp_candidates(search_expr, opts_try, skip_urls, max_tries=max_c)
                     if info:
-                        if 'entries' in info and info['entries']:
-                            info = info['entries'][0]
                         break
-                except Exception as ex_try:
-                    last_err = ex_try
-                    err_low = str(ex_try).lower()
-                    if "not a bot" in err_low or "sign in to confirm" in err_low:
-                        yt_bot_blocked = True
-                    print(f"Échec {label} ({target_src}) : {ex_try}")
+                    if cand_err:
+                        last_err = cand_err
+                        if "not a bot" in str(cand_err).lower() or "sign in to confirm" in str(cand_err).lower():
+                            yt_bot_blocked = True
+
+            # 3. Client alternatif YT sur l'URL directe si pas bloqué bot
+            if not info and not yt_bot_blocked and effective_url.startswith("http"):
+                try:
+                    if progress_hook_cb:
+                        progress_hook_cb(50, "Tentative client alternatif...")
+                    with yt_dlp.YoutubeDL(alt_opts) as ydl_alt:
+                        info = ydl_alt.extract_info(effective_url, download=True)
+                    if info and 'entries' in info and info['entries']:
+                        info = info['entries'][0]
+                except Exception as ex_alt:
+                    last_err = ex_alt
                     info = None
 
             if not info and not os.listdir(temp_dir):
                 yt_id = _extract_yt_id(effective_url)
                 if yt_id or fallback_query:
                     if progress_hook_cb:
-                        progress_hook_cb(55, "Source miroir Piped en cours...")
+                        progress_hook_cb(55, "Source miroir Invidious en cours...")
                     info = _download_via_piped(yt_id, temp_dir, fallback_query=fallback_query)
 
             if not info and not os.listdir(temp_dir):
@@ -673,7 +758,9 @@ def download_theme_async(theme_id: str, task_id: str = None):
     }
 
     def _theme_worker():
+        import zipfile
         completed = 0
+        downloaded_paths = []
         for idx, tr in enumerate(tracks, 1):
             title = tr.get("title", "")
             artist = tr.get("artist", "")
@@ -685,12 +772,14 @@ def download_theme_async(theme_id: str, task_id: str = None):
             ACTIVE_DOWNLOADS[task_id]["message"] = f"[{idx}/{total}] Téléchargement : {artist} — {title}..."
 
             try:
-                process_single_track(
+                t_path, _, _, _, _ = process_single_track(
                     url=query,
                     chosen_artist=artist,
                     chosen_title=title,
                     album=f"Thème {theme_info.get('name')}"
                 )
+                if t_path and os.path.exists(t_path):
+                    downloaded_paths.append(t_path)
                 completed += 1
             except Exception as e_tr:
                 print(f"Erreur téléchargement morceau de thème {title} : {e_tr}")
@@ -699,9 +788,26 @@ def download_theme_async(theme_id: str, task_id: str = None):
             ACTIVE_DOWNLOADS[task_id]["progress"] = pct
             ACTIVE_DOWNLOADS[task_id]["completed_tracks"] = completed
 
+        # Créer un ZIP prêt à télécharger pour téléphone/PC via /api/download-ready/<task_id>
+        if downloaded_paths:
+            cfg = load_config()
+            music_base = cfg.get("music_folder", "Musique")
+            os.makedirs(music_base, exist_ok=True)
+            zip_name = f"Theme_{sanitize_filename(theme_info.get('name', theme_id))}_MP3.zip"
+            zip_path = os.path.join(music_base, zip_name)
+            try:
+                with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+                    for p in downloaded_paths:
+                        if os.path.exists(p):
+                            zf.write(p, os.path.basename(p))
+                ACTIVE_DOWNLOADS[task_id]["filepath"] = zip_path
+                ACTIVE_DOWNLOADS[task_id]["filename"] = zip_name
+            except Exception as ez:
+                print(f"Erreur ZIP thème : {ez}")
+
         ACTIVE_DOWNLOADS[task_id]["status"] = "completed"
         ACTIVE_DOWNLOADS[task_id]["progress"] = 100
-        ACTIVE_DOWNLOADS[task_id]["message"] = f"🎉 Thème {theme_info.get('name')} téléchargé avec succès ({completed}/{total} titres prêts) !"
+        ACTIVE_DOWNLOADS[task_id]["message"] = f"🎉 Thème {theme_info.get('name')} téléchargé ({completed}/{total} titres prêts) !"
 
     thread = threading.Thread(target=_theme_worker, daemon=True)
     thread.start()

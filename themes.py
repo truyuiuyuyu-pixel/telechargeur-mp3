@@ -321,9 +321,15 @@ THEMES_CATALOG = {
         "icon": "fa-star",
         "color": "#3b82f6",
         "badge": "🌟 Pop Internationale",
-        "keywords": ["pop", "hits", "top", "chart", "tendance", "radio", "star"],
-        "description": "Les plus grands hits pop mondiaux écoutés par des millions de personnes",
+        "keywords": ["pop", "hits", "top", "chart", "tendance", "radio", "star", "choose your fighter"],
+        "description": "Les plus grands hits Pop mondiaux sur YouTube Music et les charts internationaux",
         "tracks": [
+            {"title": "Die With A Smile", "artist": "Lady Gaga & Bruno Mars", "query": "Lady Gaga Bruno Mars Die With A Smile lyrics"},
+            {"title": "APT.", "artist": "ROSÉ & Bruno Mars", "query": "ROSE Bruno Mars APT lyrics"},
+            {"title": "Beautiful Things", "artist": "Benson Boone", "query": "Benson Boone Beautiful Things lyrics"},
+            {"title": "Espresso", "artist": "Sabrina Carpenter", "query": "Sabrina Carpenter Espresso lyrics"},
+            {"title": "Birds of a Feather", "artist": "Billie Eilish", "query": "Billie Eilish Birds of a Feather lyrics"},
+            {"title": "Choose Your Fighter", "artist": "Ava Max", "query": "Ava Max Choose Your Fighter lyrics"},
             {"title": "Blinding Lights", "artist": "The Weeknd", "query": "The Weeknd Blinding Lights lyrics"},
             {"title": "Levitating", "artist": "Dua Lipa", "query": "Dua Lipa Levitating lyrics"},
             {"title": "As It Was", "artist": "Harry Styles", "query": "Harry Styles As It Was lyrics"},
@@ -332,7 +338,117 @@ THEMES_CATALOG = {
             {"title": "Shape of You", "artist": "Ed Sheeran", "query": "Ed Sheeran Shape of You lyrics"},
             {"title": "Cruel Summer", "artist": "Taylor Swift", "query": "Taylor Swift Cruel Summer lyrics"},
             {"title": "Stay", "artist": "The Kid LAROI, Justin Bieber", "query": "The Kid LAROI Justin Bieber Stay lyrics"},
-            {"title": "Espresso", "artist": "Sabrina Carpenter", "query": "Sabrina Carpenter Espresso lyrics"}
+            {"title": "Please Please Please", "artist": "Sabrina Carpenter", "query": "Sabrina Carpenter Please Please Please lyrics"},
+            {"title": "Good Luck, Babe!", "artist": "Chappell Roan", "query": "Chappell Roan Good Luck Babe lyrics"},
+            {"title": "Kings & Queens", "artist": "Ava Max", "query": "Ava Max Kings and Queens lyrics"},
+            {"title": "Save Your Tears", "artist": "The Weeknd", "query": "The Weeknd Save Your Tears lyrics"},
+            {"title": "Anti-Hero", "artist": "Taylor Swift", "query": "Taylor Swift Anti-Hero lyrics"},
+            {"title": "Houdini", "artist": "Dua Lipa", "query": "Dua Lipa Houdini lyrics"},
+            {"title": "we can't be friends", "artist": "Ariana Grande", "query": "Ariana Grande we cant be friends lyrics"},
+            {"title": "Bad Habits", "artist": "Ed Sheeran", "query": "Ed Sheeran Bad Habits lyrics"},
+            {"title": "Dance The Night", "artist": "Dua Lipa", "query": "Dua Lipa Dance The Night Barbie lyrics"},
+            {"title": "Shivers", "artist": "Ed Sheeran", "query": "Ed Sheeran Shivers lyrics"}
+        ]
+    },
+    "kpop": {
+        "id": "kpop",
+        "name": "K-Pop & Hits Coréens",
+        "icon": "fa-wand-sparkles",
+        "color": "#ec4899",
+        "badge": "🇰🇷 K-Pop Hits",
+        "keywords": ["kpop", "k-pop", "coree", "corée", "bts", "blackpink", "stray kids", "newjeans", "aespa", "twice", "rose", "lisa", "jennie"],
+        "description": "Les plus grands hits K-Pop de YouTube Music : BTS, BLACKPINK, Stray Kids, NewJeans, aespa, TWICE...",
+        "tracks": [
+            {"title": "APT.", "artist": "ROSÉ & Bruno Mars", "query": "ROSE Bruno Mars APT lyrics"},
+            {"title": "Dynamite", "artist": "BTS", "query": "BTS Dynamite lyrics"},
+            {"title": "Butter", "artist": "BTS", "query": "BTS Butter lyrics"},
+            {"title": "How You Like That", "artist": "BLACKPINK", "query": "BLACKPINK How You Like That lyrics"},
+            {"title": "Kill This Love", "artist": "BLACKPINK", "query": "BLACKPINK Kill This Love lyrics"},
+            {"title": "DDU-DU DDU-DU", "artist": "BLACKPINK", "query": "BLACKPINK DDU-DU DDU-DU lyrics"},
+            {"title": "Pink Venom", "artist": "BLACKPINK", "query": "BLACKPINK Pink Venom lyrics"},
+            {"title": "Seven", "artist": "Jung Kook ft. Latto", "query": "Jung Kook Seven lyrics"},
+            {"title": "Standing Next to You", "artist": "Jung Kook", "query": "Jung Kook Standing Next to You lyrics"},
+            {"title": "Like JENNIE", "artist": "JENNIE", "query": "JENNIE Like JENNIE lyrics"},
+            {"title": "Mantra", "artist": "JENNIE", "query": "JENNIE Mantra lyrics"},
+            {"title": "ROCKSTAR", "artist": "LISA", "query": "LISA ROCKSTAR lyrics"},
+            {"title": "MONEY", "artist": "LISA", "query": "LISA MONEY lyrics"},
+            {"title": "Supernova", "artist": "aespa", "query": "aespa Supernova lyrics"},
+            {"title": "Armageddon", "artist": "aespa", "query": "aespa Armageddon lyrics"},
+            {"title": "Next Level", "artist": "aespa", "query": "aespa Next Level lyrics"},
+            {"title": "LALALALA", "artist": "Stray Kids", "query": "Stray Kids LALALALA lyrics"},
+            {"title": "God's Menu", "artist": "Stray Kids", "query": "Stray Kids Gods Menu lyrics"},
+            {"title": "Super Shy", "artist": "NewJeans", "query": "NewJeans Super Shy lyrics"},
+            {"title": "OMG", "artist": "NewJeans", "query": "NewJeans OMG lyrics"},
+            {"title": "Ditto", "artist": "NewJeans", "query": "NewJeans Ditto lyrics"},
+            {"title": "What is Love?", "artist": "TWICE", "query": "TWICE What is Love lyrics"},
+            {"title": "ANTIFRAGILE", "artist": "LE SSERAFIM", "query": "LE SSERAFIM ANTIFRAGILE lyrics"},
+            {"title": "LOVE DIVE", "artist": "IVE", "query": "IVE LOVE DIVE lyrics"},
+            {"title": "Boy With Luv", "artist": "BTS ft. Halsey", "query": "BTS Boy With Luv lyrics"},
+            {"title": "Gangnam Style", "artist": "PSY", "query": "PSY Gangnam Style lyrics"}
+        ]
+    },
+    "rock": {
+        "id": "rock",
+        "name": "Rock & Pop-Rock",
+        "icon": "fa-guitar",
+        "color": "#dc2626",
+        "badge": "🎸 Rock Légendes & Moderne",
+        "keywords": ["rock", "pop rock", "pop-rock", "guitare", "queen", "nirvana", "acdc", "linkin park", "coldplay", "muse", "arctic monkeys"],
+        "description": "Les meilleurs titres Rock classiques et modernes : Queen, AC/DC, Linkin Park, Nirvana, Coldplay, Arctic Monkeys...",
+        "tracks": [
+            {"title": "Bohemian Rhapsody", "artist": "Queen", "query": "Queen Bohemian Rhapsody lyrics"},
+            {"title": "We Will Rock You", "artist": "Queen", "query": "Queen We Will Rock You lyrics"},
+            {"title": "Don't Stop Me Now", "artist": "Queen", "query": "Queen Dont Stop Me Now lyrics"},
+            {"title": "Back In Black", "artist": "AC/DC", "query": "AC DC Back In Black lyrics"},
+            {"title": "Highway to Hell", "artist": "AC/DC", "query": "AC DC Highway to Hell lyrics"},
+            {"title": "Thunderstruck", "artist": "AC/DC", "query": "AC DC Thunderstruck lyrics"},
+            {"title": "Smells Like Teen Spirit", "artist": "Nirvana", "query": "Nirvana Smells Like Teen Spirit lyrics"},
+            {"title": "Numb", "artist": "Linkin Park", "query": "Linkin Park Numb lyrics"},
+            {"title": "In the End", "artist": "Linkin Park", "query": "Linkin Park In the End lyrics"},
+            {"title": "The Emptiness Machine", "artist": "Linkin Park", "query": "Linkin Park The Emptiness Machine lyrics"},
+            {"title": "Sweet Child O' Mine", "artist": "Guns N' Roses", "query": "Guns N Roses Sweet Child O Mine lyrics"},
+            {"title": "Viva La Vida", "artist": "Coldplay", "query": "Coldplay Viva La Vida lyrics"},
+            {"title": "Yellow", "artist": "Coldplay", "query": "Coldplay Yellow lyrics"},
+            {"title": "Believer", "artist": "Imagine Dragons", "query": "Imagine Dragons Believer lyrics"},
+            {"title": "Radioactive", "artist": "Imagine Dragons", "query": "Imagine Dragons Radioactive lyrics"},
+            {"title": "Do I Wanna Know?", "artist": "Arctic Monkeys", "query": "Arctic Monkeys Do I Wanna Know lyrics"},
+            {"title": "Californication", "artist": "Red Hot Chili Peppers", "query": "Red Hot Chili Peppers Californication lyrics"},
+            {"title": "Boulevard of Broken Dreams", "artist": "Green Day", "query": "Green Day Boulevard of Broken Dreams lyrics"},
+            {"title": "Livin' on a Prayer", "artist": "Bon Jovi", "query": "Bon Jovi Livin on a Prayer lyrics"},
+            {"title": "Everlong", "artist": "Foo Fighters", "query": "Foo Fighters Everlong lyrics"},
+            {"title": "Beggin'", "artist": "Måneskin", "query": "Maneskin Beggin lyrics"},
+            {"title": "good 4 u", "artist": "Olivia Rodrigo", "query": "Olivia Rodrigo good 4 u lyrics"},
+            {"title": "Uprising", "artist": "Muse", "query": "Muse Uprising lyrics"},
+            {"title": "L'Aventurier", "artist": "Indochine", "query": "Indochine L Aventurier paroles"}
+        ]
+    },
+    "musiques_ia": {
+        "id": "musiques_ia",
+        "name": "Musiques d'IA (Suno, Udio & Virales)",
+        "icon": "fa-robot",
+        "color": "#06b6d4",
+        "badge": "🤖 Musiques d'IA",
+        "keywords": ["ia", "ai", "musique ia", "musiques d'ia", "suno", "udio", "intelligence artificielle", "ai music", "ai song"],
+        "description": "Les musiques générées par IA virales sur YouTube & YouTube Music : Suno, Udio, Deep House IA, Synthwave IA...",
+        "tracks": [
+            {"title": "Rise Slow (Deep House AI)", "artist": "Kimo Sounds", "query": "Kimo Sounds Rise Slow audio"},
+            {"title": "Walk My Walk (AI Country Rock)", "artist": "Breaking Rust", "query": "Breaking Rust Walk My Walk audio"},
+            {"title": "How Was I Supposed to Know", "artist": "Xania Monet", "query": "Xania Monet How Was I Supposed to Know audio"},
+            {"title": "Burn Away (Indie Folk AI)", "artist": "Kev Rowe", "query": "Kev Rowe Burn Away audio"},
+            {"title": "Dust on the Wind", "artist": "The Velvet Sundown", "query": "The Velvet Sundown Dust on the Wind audio"},
+            {"title": "BBL Drizzy (AI Soul Sample)", "artist": "Metro Boomin", "query": "BBL Drizzy instrumental beat"},
+            {"title": "Heart on My Sleeve (AI Viral)", "artist": "Ghostwriter", "query": "Ghostwriter Heart on My Sleeve audio"},
+            {"title": "Neon Horizon (Suno AI Synthwave)", "artist": "Suno AI Music", "query": "Suno AI Synthwave Neon song"},
+            {"title": "Cyberpunk Pulse (Suno AI Electro)", "artist": "Suno AI Music", "query": "Suno AI Cyberpunk music track"},
+            {"title": "Midnight Lofi Study (AI Beats)", "artist": "Suno AI Lofi", "query": "Suno AI Lofi chill beat music"},
+            {"title": "Golden Afro House (AI Mix)", "artist": "AI Afro House", "query": "Afro House Suno AI music song"},
+            {"title": "Electric Dreams (Udio AI Pop)", "artist": "Udio AI Music", "query": "Udio AI Pop viral song"},
+            {"title": "Steel Echoes (Suno AI Metal/Rock)", "artist": "Suno AI Rock", "query": "Suno AI Rock song track"},
+            {"title": "Digital Soul (Udio AI R&B)", "artist": "Udio AI Soul", "query": "Udio AI soul R&B song"},
+            {"title": "Starlight Epic (Suno AI Orchestral)", "artist": "Suno AI Epic", "query": "Suno AI epic orchestral music"},
+            {"title": "Tokyo Neon Phonk (AI Viral)", "artist": "AI Phonk", "query": "Suno AI Phonk Drift music"},
+            {"title": "Velvet Shadows (AI Dark Pop)", "artist": "Suno AI Pop", "query": "Suno AI dark pop viral song"},
+            {"title": "Aurora Chillwave (AI Ambient)", "artist": "Udio Ambient", "query": "Udio AI chillwave ambient music"}
         ]
     },
     "variete_fr": {
@@ -341,8 +457,8 @@ THEMES_CATALOG = {
         "icon": "fa-guitar",
         "color": "#8b5cf6",
         "badge": "🇫🇷 Variété Française",
-        "keywords": ["francais", "français", "variete", "variété", "classique", "chanson", "france", "goldman", "hallyday"],
-        "description": "Les plus beaux monuments et refrains de la chanson française",
+        "keywords": ["francais", "français", "variete", "variété", "classique", "chanson", "france", "goldman", "hallyday", "lenaig", "lenaïg"],
+        "description": "Les plus beaux monuments, tubes actuels et refrains de la chanson française",
         "tracks": [
             {"title": "Allumez le feu", "artist": "Johnny Hallyday", "query": "Johnny Hallyday Allumez le feu paroles"},
             {"title": "Mistral Gagnant", "artist": "Renaud", "query": "Renaud Mistral Gagnant paroles"},
@@ -352,26 +468,43 @@ THEMES_CATALOG = {
             {"title": "Champs-Élysées", "artist": "Joe Dassin", "query": "Joe Dassin Champs Elysees paroles"},
             {"title": "Je te promets", "artist": "Johnny Hallyday", "query": "Johnny Hallyday Je te promets paroles"},
             {"title": "Résiste", "artist": "France Gall", "query": "France Gall Resiste paroles"},
-            {"title": "Je vole", "artist": "Michel Sardou", "query": "Michel Sardou Je vole paroles"}
+            {"title": "Je vole", "artist": "Michel Sardou", "query": "Michel Sardou Je vole paroles"},
+            {"title": "Formidable", "artist": "Stromae", "query": "Stromae Formidable paroles"},
+            {"title": "Dernière Danse", "artist": "Indila", "query": "Indila Derniere Danse paroles"},
+            {"title": "Je veux", "artist": "Zaz", "query": "Zaz Je veux paroles"},
+            {"title": "Pour que tu m'aimes encore", "artist": "Céline Dion", "query": "Celine Dion Pour que tu maimes encore paroles"},
+            {"title": "Les Lacs du Connemara", "artist": "Michel Sardou", "query": "Michel Sardou Les Lacs du Connemara paroles"},
+            {"title": "Balance ton quoi", "artist": "Angèle", "query": "Angele Balance ton quoi paroles"},
+            {"title": "Recommence-moi", "artist": "Santa", "query": "Santa Recommence moi paroles"},
+            {"title": "Ceux qu'on était", "artist": "Pierre Garnier", "query": "Pierre Garnier Ceux quon etait paroles"},
+            {"title": "Poupée", "artist": "Lenaïg", "query": "Lenaig Poupee lyrics"}
         ]
     },
     "rock_metal": {
         "id": "rock_metal",
-        "name": "Rock & Metal Légendes",
+        "name": "Metal & Hard Rock Légendes",
         "icon": "fa-bolt",
         "color": "#64748b",
-        "badge": "⚡ Rock & Metal",
-        "keywords": ["rock", "metal", "hardrock", "guitare", "solo", "queen", "acdc", "metallica"],
-        "description": "Riffs de guitare légendaires, hymnes rock et solos mythiques",
+        "badge": "⚡ Metal & Hard Rock",
+        "keywords": ["metal", "hardrock", "heavy metal", "metallica", "rammstein", "system of a down", "slipknot", "iron maiden"],
+        "description": "Riffs puissants, heavy metal légendaire et solos survoltés",
         "tracks": [
-            {"title": "Bohemian Rhapsody", "artist": "Queen", "query": "Queen Bohemian Rhapsody lyrics"},
-            {"title": "Back In Black", "artist": "AC/DC", "query": "AC DC Back In Black lyrics"},
             {"title": "Enter Sandman", "artist": "Metallica", "query": "Metallica Enter Sandman lyrics"},
-            {"title": "Smells Like Teen Spirit", "artist": "Nirvana", "query": "Nirvana Smells Like Teen Spirit lyrics"},
-            {"title": "Stairway to Heaven", "artist": "Led Zeppelin", "query": "Led Zeppelin Stairway to Heaven audio"},
-            {"title": "Numb", "artist": "Linkin Park", "query": "Linkin Park Numb lyrics"},
-            {"title": "In the End", "artist": "Linkin Park", "query": "Linkin Park In the End lyrics"},
-            {"title": "Dream On", "artist": "Aerosmith", "query": "Aerosmith Dream On lyrics"}
+            {"title": "Master of Puppets", "artist": "Metallica", "query": "Metallica Master of Puppets lyrics"},
+            {"title": "Nothing Else Matters", "artist": "Metallica", "query": "Metallica Nothing Else Matters lyrics"},
+            {"title": "Chop Suey!", "artist": "System Of A Down", "query": "System Of A Down Chop Suey lyrics"},
+            {"title": "Toxicity", "artist": "System Of A Down", "query": "System Of A Down Toxicity lyrics"},
+            {"title": "Du Hast", "artist": "Rammstein", "query": "Rammstein Du Hast lyrics"},
+            {"title": "Sonne", "artist": "Rammstein", "query": "Rammstein Sonne lyrics"},
+            {"title": "Fear of the Dark", "artist": "Iron Maiden", "query": "Iron Maiden Fear of the Dark audio"},
+            {"title": "The Trooper", "artist": "Iron Maiden", "query": "Iron Maiden The Trooper lyrics"},
+            {"title": "Paranoid", "artist": "Black Sabbath", "query": "Black Sabbath Paranoid lyrics"},
+            {"title": "Iron Man", "artist": "Black Sabbath", "query": "Black Sabbath Iron Man lyrics"},
+            {"title": "Crazy Train", "artist": "Ozzy Osbourne", "query": "Ozzy Osbourne Crazy Train lyrics"},
+            {"title": "Duality", "artist": "Slipknot", "query": "Slipknot Duality lyrics"},
+            {"title": "Psychosocial", "artist": "Slipknot", "query": "Slipknot Psychosocial lyrics"},
+            {"title": "Bring Me To Life", "artist": "Evanescence", "query": "Evanescence Bring Me To Life lyrics"},
+            {"title": "Stairway to Heaven", "artist": "Led Zeppelin", "query": "Led Zeppelin Stairway to Heaven audio"}
         ]
     },
     "electro_edm": {
@@ -381,7 +514,7 @@ THEMES_CATALOG = {
         "color": "#14b8a6",
         "badge": "🎧 Électro & Festival",
         "keywords": ["electro", "edm", "house", "dj", "techno", "festival", "tomorrowland", "guetta", "avicii"],
-        "description": "Les drops surpuissants et hymnes des plus grands festivals électro",
+        "description": "Les drops surpuissants et hymnes des plus grands festivals électro sur YouTube Music",
         "tracks": [
             {"title": "Titanium", "artist": "David Guetta ft. Sia", "query": "David Guetta Titanium lyrics"},
             {"title": "Wake Me Up", "artist": "Avicii", "query": "Avicii Wake Me Up lyrics"},
@@ -389,7 +522,16 @@ THEMES_CATALOG = {
             {"title": "Summer", "artist": "Calvin Harris", "query": "Calvin Harris Summer lyrics"},
             {"title": "Lean On", "artist": "Major Lazer & DJ Snake", "query": "Major Lazer DJ Snake Lean On lyrics"},
             {"title": "Turn Down for What", "artist": "DJ Snake, Lil Jon", "query": "DJ Snake Turn Down for What lyrics"},
-            {"title": "Don't You Worry Child", "artist": "Swedish House Mafia", "query": "Swedish House Mafia Dont You Worry Child lyrics"}
+            {"title": "Don't You Worry Child", "artist": "Swedish House Mafia", "query": "Swedish House Mafia Dont You Worry Child lyrics"},
+            {"title": "Levels", "artist": "Avicii", "query": "Avicii Levels audio"},
+            {"title": "Clarity", "artist": "Zedd ft. Foxes", "query": "Zedd Clarity lyrics"},
+            {"title": "This Is What You Came For", "artist": "Calvin Harris ft. Rihanna", "query": "Calvin Harris This Is What You Came For lyrics"},
+            {"title": "I'm Good (Blue)", "artist": "David Guetta & Bebe Rexha", "query": "David Guetta Bebe Rexha Im Good Blue lyrics"},
+            {"title": "Runaway (U & I)", "artist": "Galantis", "query": "Galantis Runaway U and I lyrics"},
+            {"title": "Tremor", "artist": "Dimitri Vegas & Like Mike, Martin Garrix", "query": "Martin Garrix Tremor audio"},
+            {"title": "Happier", "artist": "Marshmello ft. Bastille", "query": "Marshmello Happier lyrics"},
+            {"title": "Taki Taki", "artist": "DJ Snake", "query": "DJ Snake Taki Taki lyrics"},
+            {"title": "Strobe", "artist": "deadmau5", "query": "deadmau5 Strobe audio"}
         ]
     },
     "roadtrip": {
@@ -433,7 +575,7 @@ THEMES_CATALOG = {
         "icon": "fa-wand-magic-sparkles",
         "color": "#ec4899",
         "badge": "✨ Disney & Dessins Animés",
-        "keywords": ["disney", "enfant", "enfants", "dessin anime", "dessins animes", "roi lion", "reine des neiges"],
+        "keywords": ["disney", "enfant", "enfants", "dessin anime", "dessins animes", "roi lion", "reine des neiges", "vaiana", "encanto"],
         "description": "Les chansons magiques Disney et dessins animés préférés de toute la famille",
         "tracks": [
             {"title": "L'Histoire de la vie (Le Roi Lion)", "artist": "Disney", "query": "Histoire de la vie Roi Lion paroles"},
@@ -441,7 +583,15 @@ THEMES_CATALOG = {
             {"title": "Ce rêve bleu (Aladdin)", "artist": "Disney", "query": "Ce reve bleu Aladdin paroles"},
             {"title": "Hakuna Matata", "artist": "Le Roi Lion", "query": "Hakuna Matata Roi Lion paroles"},
             {"title": "Sous l'océan (La Petite Sirène)", "artist": "Disney", "query": "Sous locean La Petite Sirene paroles"},
-            {"title": "Il en faut peu pour être heureux", "artist": "Le Livre de la Jungle", "query": "Il en faut peu pour etre heureux paroles"}
+            {"title": "Il en faut peu pour être heureux", "artist": "Le Livre de la Jungle", "query": "Il en faut peu pour etre heureux paroles"},
+            {"title": "Le Bleu lumière (Vaiana)", "artist": "Cerise Calixte", "query": "Le Bleu lumiere Vaiana paroles"},
+            {"title": "Ne parlons pas de Bruno (Encanto)", "artist": "Disney", "query": "Ne parlons pas de Bruno Encanto paroles"},
+            {"title": "Je voudrais déjà être roi", "artist": "Le Roi Lion", "query": "Je voudrais deja etre roi paroles"},
+            {"title": "L'Amour brille sous les étoiles", "artist": "Le Roi Lion", "query": "Lamour brille sous les etoiles paroles"},
+            {"title": "Dans un autre monde (Reine des Neiges 2)", "artist": "Charlotte Hervieux", "query": "Dans un autre monde Reine des neiges 2 paroles"},
+            {"title": "Un Poco Loco (Coco)", "artist": "Disney Coco", "query": "Un Poco Loco Coco paroles"},
+            {"title": "Comme un homme (Mulan)", "artist": "Disney Mulan", "query": "Comme un homme Mulan paroles"},
+            {"title": "Je veux y croire (Raiponce)", "artist": "Disney Raiponce", "query": "Je veux y croire Raiponce paroles"}
         ]
     },
     "afrobeat": {
@@ -451,14 +601,20 @@ THEMES_CATALOG = {
         "color": "#d97706",
         "badge": "🥁 Afrobeat & Amapiano",
         "keywords": ["afrobeat", "afro", "amapiano", "burna", "rema", "nigeria", "afrique"],
-        "description": "Les rythmes envoûtants d'Afrique qui font vibrer le monde entier",
+        "description": "Les rythmes envoûtants d'Afrique qui font vibrer YouTube Music dans le monde entier",
         "tracks": [
             {"title": "Calm Down", "artist": "Rema", "query": "Rema Calm Down lyrics"},
             {"title": "Last Last", "artist": "Burna Boy", "query": "Burna Boy Last Last lyrics"},
             {"title": "Love Nwantiti", "artist": "CKay", "query": "CKay Love Nwantiti lyrics"},
             {"title": "Jerusalema", "artist": "Master KG ft. Nomcebo", "query": "Master KG Jerusalema lyrics"},
             {"title": "Water", "artist": "Tyla", "query": "Tyla Water lyrics"},
-            {"title": "Rush", "artist": "Ayra Starr", "query": "Ayra Starr Rush lyrics"}
+            {"title": "Rush", "artist": "Ayra Starr", "query": "Ayra Starr Rush lyrics"},
+            {"title": "Essence", "artist": "Wizkid ft. Tems", "query": "Wizkid Essence lyrics"},
+            {"title": "Peru", "artist": "Fireboy DML & Ed Sheeran", "query": "Fireboy DML Peru lyrics"},
+            {"title": "City Boys", "artist": "Burna Boy", "query": "Burna Boy City Boys lyrics"},
+            {"title": "Unavailable", "artist": "Davido ft. Musa Keys", "query": "Davido Unavailable lyrics"},
+            {"title": "Tshwala Bam", "artist": "TitoM & Yuppe", "query": "Tshwala Bam lyrics"},
+            {"title": "Kante", "artist": "Davido ft. Fave", "query": "Davido Kante lyrics"}
         ]
     },
     "reggae": {
@@ -743,9 +899,17 @@ DYNAMIC_THEMES = {}
 
 def get_theme_by_id(theme_id: str):
     """Renvoie le thème par son identifiant (statique ou dynamique)."""
-    if theme_id in DYNAMIC_THEMES:
-        return DYNAMIC_THEMES[theme_id]
-    return THEMES_CATALOG.get(theme_id)
+    aliases = {
+        "rap": "rap_fr",
+        "hiphop": "rap_us",
+        "k-pop": "kpop",
+        "ai": "musiques_ia",
+        "ia": "musiques_ia",
+    }
+    tid = aliases.get((theme_id or "").lower(), theme_id)
+    if tid in DYNAMIC_THEMES:
+        return DYNAMIC_THEMES[tid]
+    return THEMES_CATALOG.get(tid)
 
 def search_themes_catalog(query: str):
     """Recherche parmi tous les thèmes par nom, mot-clé ou description."""

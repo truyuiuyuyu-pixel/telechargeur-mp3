@@ -770,7 +770,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     onlineSection.style.display = 'block';
                     onlineGrid.innerHTML = '<div class="loader-box"><div class="spinner"></div><p>Recherche de musiques sur tous les sites pour ce thème...</p></div>';
                     try {
-                        const res = await fetch(`/api/theme/${themeId}/search?q=${encodeURIComponent(query)}&limit=12`);
+                        const res = await fetch(`/api/theme/${themeId}/search?q=${encodeURIComponent(query)}&limit=30`);
                         const data = await res.json();
                         const results = data.results || [];
                         if (!results.length) {
@@ -919,9 +919,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         <i class="fa-solid fa-play"></i>
                         <span>Écouter</span>
                     </button>
-                    <a id="btnDirectDl_${index}" href="/api/direct-download?url=${encodeURIComponent(item.url)}&artist=${encodeURIComponent(item.artist)}&title=${encodeURIComponent(item.title)}" download="${escapeHtml(item.title)}.mp3" class="btn-download-action" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;" title="Téléchargement direct MP3">
+                    <button type="button" class="btn-download-action" id="btnDl_${index}" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;" title="Télécharger et convertir en MP3 HD 320 kbps">
                         <i class="fa-solid fa-download"></i>
-                        <span>MP3 Direct</span>
+                        <span>Télécharger MP3</span>
+                    </button>
+                    <a id="btnDirectDl_${index}" href="/api/direct-download?url=${encodeURIComponent(item.url)}&artist=${encodeURIComponent(item.artist)}&title=${encodeURIComponent(item.title)}" download="${escapeHtml(item.title)}.mp3" class="btn-download-action" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;background:var(--bg-elevated);border:1px solid var(--border);color:#fff;" title="Lien direct MP3">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span>Direct</span>
                     </a>
                     <button type="button" class="btn-edit-singer" id="btnEditPre_${index}" title="Modifier le chanteur ou le titre avant téléchargement">
                         <i class="fa-solid fa-pen"></i>
